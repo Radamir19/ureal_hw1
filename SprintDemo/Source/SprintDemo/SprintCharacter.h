@@ -8,6 +8,8 @@ class USpringArmComponent;
 class UCameraComponent;
 class UInputMappingContext;
 class UInputAction;
+class UChildActorComponent;
+class ASprintTorch;
 struct FInputActionValue;
 
 // Делегат взаимодействия: вызывается при нажатии E, на него подписывается BP_ThirdPersonCharacter
@@ -29,6 +31,7 @@ public:
 	static constexpr float SprintHearingRange = 2400.f;
 
 	virtual void Tick(float DeltaSeconds) override;
+	ASprintTorch* GetTorch() const;
     USpringArmComponent* GetCameraBoom() const { return CameraBoom; }
     UCameraComponent* GetFollowCamera() const { return FollowCamera; }
 
@@ -117,6 +120,13 @@ protected:
 	void Interact();
 
 private:
+	UPROPERTY(VisibleAnywhere, Category="Torch")
+	TObjectPtr<UChildActorComponent> TorchMount;
+
+	UPROPERTY()
+	TObjectPtr<UInputAction> ToggleTorchAction;
+
+	void ToggleTorch();
 	void SetSprinting(bool bNewSprinting);
 	void ShowStamina() const;
 	void UpdateSprintNoise(float DeltaSeconds);

@@ -15,6 +15,7 @@ namespace SprintGuardBehavior
     inline const FName NoiseExpiresAt(TEXT("NoiseExpiresAt"));
     inline const FName SearchStep(TEXT("SearchStep"));
     inline const FName Destination(TEXT("Destination"));
+    inline const FName LightBarrier(TEXT("LightBarrier"));
 
     constexpr float PatrolSpeed = 270.f;
     constexpr float InvestigateSpeed = 440.f;

@@ -13,7 +13,13 @@ class SPRINTDEMO_API ASprintDemoPlayerController : public APlayerController
 {
     GENERATED_BODY()
 
+public:
+    ASprintDemoPlayerController();
+
 protected:
+    UPROPERTY()
+    TObjectPtr<UInputMappingContext> TorchMappingContext;
+
     UPROPERTY(EditAnywhere, Category="Input|Input Mappings")
     TArray<UInputMappingContext*> DefaultMappingContexts;
 

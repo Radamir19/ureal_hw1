@@ -1,5 +1,6 @@
 #include "SprintArena.h"
 #include "SprintArenaPCG.h"
+#include "SprintBrazier.h"
 #include "SprintDemo.h"
 #include "SprintGuard.h"
 #include "AI/NavigationSystemBase.h"
@@ -78,6 +79,11 @@ void ASprintArena::PrepareForPlay()
     FActorSpawnParameters Params;
     Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
     UWorld* World = GetWorld();
+    // Keep the fire circles in the clear lanes, outside the four PCG plots.
+    for (const FVector& Offset : {FVector(-2290, 480, 0), FVector(0, -1100, 0), FVector(2190, 560, 0)})
+    {
+        World->SpawnActor<ASprintBrazier>(GetActorLocation() + Offset, FRotator::ZeroRotator, Params);
+    }
     ANavMeshBoundsVolume* Volume = World->SpawnActor<ANavMeshBoundsVolume>(GetActorLocation(), FRotator::ZeroRotator, Params);
     if (Volume)
     {

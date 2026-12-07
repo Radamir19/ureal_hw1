@@ -29,7 +29,11 @@ if not report_path.is_file():
     sys.exit("No fresh automation report was produced.")
 report = json.loads(report_path.read_text(encoding="utf-8-sig"))
 tests = report.get("tests", [])
-required = {"SprintDemo.Integration.InputBlueprintAndAnimation", "SprintDemo.Integration.PCGGuardBehavior"}
+required = {
+    "SprintDemo.Integration.InputBlueprintAndAnimation",
+    "SprintDemo.Integration.PCGGuardBehavior",
+    "SprintDemo.Integration.NightTorchAndGhost",
+}
 missing = required - {test.get("fullTestPath") for test in tests}
 if missing:
     sys.exit("Missing automation tests: " + ", ".join(sorted(missing)))

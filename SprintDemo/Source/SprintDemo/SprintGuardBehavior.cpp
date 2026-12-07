@@ -1,10 +1,12 @@
 #include "SprintGuardBehavior.h"
+#include "SprintBrazier.h"
 #include "SprintCharacter.h"
 #include "SprintGuard.h"
 #include "BehaviorTree/BehaviorTree.h"
 #include "BehaviorTree/BehaviorTreeComponent.h"
 #include "BehaviorTree/BlackboardComponent.h"
 #include "BehaviorTree/BlackboardData.h"
+#include "BehaviorTree/Blackboard/BlackboardKeyType_Bool.h"
 #include "BehaviorTree/Blackboard/BlackboardKeyType_Float.h"
 #include "BehaviorTree/Blackboard/BlackboardKeyType_Int.h"
 #include "BehaviorTree/Blackboard/BlackboardKeyType_Object.h"
@@ -64,12 +66,15 @@ UBehaviorTree* SprintGuardBehavior::CreateTree(UObject* Outer)
     Board->UpdatePersistentKey<UBlackboardKeyType_Float>(NoiseExpiresAt);
     Board->UpdatePersistentKey<UBlackboardKeyType_Int>(SearchStep);
     Board->UpdatePersistentKey<UBlackboardKeyType_Vector>(Destination);
+    Board->UpdatePersistentKey<UBlackboardKeyType_Bool>(LightBarrier);
     Tree->BlackboardAsset = Board;
 
     UBTComposite_Selector* Root = NewObject<UBTComposite_Selector>(Tree);
     Tree->RootNode = Root;
     Root->Services.Add(NewObject<UBTService_SprintGuardSenses>(Tree));
 
+    // Both-way decorator aborts the running MoveTo when light takes priority.
+    AddWait(Tree, AddBranch(Tree, Root, LightBarrier), 0.25f);
     AddMoveAndWait(Tree, AddBranch(Tree, Root, Player), Player, true);
 
     UBTComposite_Sequence* Investigate = AddBranch(Tree, Root, NoiseLocation);
@@ -107,7 +112,7 @@ void UBTTask_SprintGuardMoveTo::Configure(FName KeyName, float Radius, bool bFol
 
 UBTService_SprintGuardSenses::UBTService_SprintGuardSenses()
 {
-    NodeName = TEXT("Check sight and sprint noise");
+    NodeName = TEXT("Check torchlight, shelter, sight and sprint noise");
     Interval = 0.15f;
     RandomDeviation = 0.f;
 }
@@ -134,6 +139,14 @@ void UBTService_SprintGuardSenses::TickNode(UBehaviorTreeComponent& OwnerComp, u
 
     const TOptional<FVector> Noise = Controller->ConsumeSprintNoise();
     UCharacterMovementComponent* Movement = Guard->GetCharacterMovement();
+    if (Guard->IsInTorchlight() || (bVisible && ASprintBrazier::FindShelter(*Guard->GetWorld(), Character->GetActorLocation())))
+    {
+        Board->SetValueAsBool(LightBarrier, true);
+        Board->ClearValue(Player);
+        Board->ClearValue(NoiseLocation);
+        return;
+    }
+    Board->ClearValue(LightBarrier);
     if (bVisible)
     {
         Movement->MaxWalkSpeed = ChaseSpeed;
@@ -144,7 +157,7 @@ void UBTService_SprintGuardSenses::TickNode(UBehaviorTreeComponent& OwnerComp, u
 
     const float Now = Guard->GetWorld()->GetTimeSeconds();
     const bool bActiveSearch = Board->IsVectorValueSet(NoiseLocation) && Now < Board->GetValueAsFloat(NoiseExpiresAt);
-    if (Noise.IsSet() && (!bActiveSearch ||
+    if (Noise.IsSet() && !ASprintBrazier::FindShelter(*Guard->GetWorld(), Noise.GetValue()) && (!bActiveSearch ||
         FVector::DistSquared2D(Noise.GetValue(), Board->GetValueAsVector(NoiseLocation)) >= FMath::Square(NewNoiseDistance)))
     {
         Board->SetValueAsInt(SearchStep, 0);

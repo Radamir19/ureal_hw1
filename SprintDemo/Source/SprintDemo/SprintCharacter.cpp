@@ -1,8 +1,11 @@
 #include "SprintCharacter.h"
+#include "SprintTorch.h"
 #include "Perception/AISense_Hearing.h"
 
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/ChildActorComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/LocalPlayer.h"
 #include "EnhancedInputComponent.h"
@@ -12,6 +15,8 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "InputActionValue.h"
+#include "InputAction.h"
+#include "UObject/ConstructorHelpers.h"
 
 const FName ASprintCharacter::SprintFootstepTag(TEXT("SprintFootstep"));
 
@@ -44,6 +49,12 @@ ASprintCharacter::ASprintCharacter()
 	FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
 	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
 	FollowCamera->bUsePawnControlRotation = false;
+
+	TorchMount = CreateDefaultSubobject<UChildActorComponent>(TEXT("HandTorch"));
+	TorchMount->SetupAttachment(GetMesh(), TEXT("hand_r"));
+	TorchMount->SetChildActorClass(ASprintTorch::StaticClass());
+	static ConstructorHelpers::FObjectFinder<UInputAction> TorchInput(TEXT("/Game/Input/Actions/IA_ToggleTorch.IA_ToggleTorch"));
+	ToggleTorchAction = TorchInput.Object;
 }
 
 void ASprintCharacter::BeginPlay()
@@ -52,6 +63,23 @@ void ASprintCharacter::BeginPlay()
 
 	Stamina = MaxStamina;
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+	if (ASprintTorch* Torch = GetTorch())
+	{
+		OnInteract.AddUniqueDynamic(Torch, &ASprintTorch::RefillAtBrazier);
+	}
+}
+
+ASprintTorch* ASprintCharacter::GetTorch() const
+{
+	return Cast<ASprintTorch>(TorchMount->GetChildActor());
+}
+
+void ASprintCharacter::ToggleTorch()
+{
+	if (ASprintTorch* Torch = GetTorch())
+	{
+		Torch->Toggle();
+	}
 }
 
 void ASprintCharacter::NotifyControllerChanged()
@@ -112,6 +140,10 @@ void ASprintCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 	if (InteractAction)
 	{
 		EIC->BindAction(InteractAction, ETriggerEvent::Started, this, &ASprintCharacter::Interact);
+	}
+	if (ToggleTorchAction)
+	{
+		EIC->BindAction(ToggleTorchAction, ETriggerEvent::Started, this, &ASprintCharacter::ToggleTorch);
 	}
 }
 

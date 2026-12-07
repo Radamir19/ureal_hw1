@@ -4,7 +4,14 @@
 #include "Engine/LocalPlayer.h"
 #include "EnhancedInputSubsystems.h"
 #include "InputMappingContext.h"
+#include "UObject/ConstructorHelpers.h"
 #include "Widgets/Input/SVirtualJoystick.h"
+
+ASprintDemoPlayerController::ASprintDemoPlayerController()
+{
+    static ConstructorHelpers::FObjectFinder<UInputMappingContext> TorchContext(TEXT("/Game/Input/IMC_Torch.IMC_Torch"));
+    TorchMappingContext = TorchContext.Object;
+}
 
 void ASprintDemoPlayerController::BeginPlay()
 {
@@ -38,6 +45,10 @@ void ASprintDemoPlayerController::SetupInputComponent()
         return;
     }
 
+    if (TorchMappingContext)
+    {
+        Subsystem->AddMappingContext(TorchMappingContext, 1);
+    }
     for (UInputMappingContext* Context : DefaultMappingContexts)
     {
         if (Context)
